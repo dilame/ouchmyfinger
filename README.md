@@ -2,6 +2,8 @@
 
 `PgSimplifyInflectionPreset` + `PostGraphileConnectionFilterPreset` can let a relation naming conflict in one table affect `filter` generation for an unrelated connection.
 
+Requirements: Node 22 and local PostgreSQL on `127.0.0.1:5432` with a `postgres` superuser role.
+
 ## Versions
 
 - `postgraphile@5.0.0-rc.10`
@@ -14,6 +16,7 @@
 Bad schema:
 
 ```bash
+yarn
 ./scripts/repro.sh bad
 ```
 
