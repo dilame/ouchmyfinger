@@ -1,6 +1,6 @@
 # Repro
 
-`PgSimplifyInflectionPreset` + `PostGraphileConnectionFilterPreset` can let a relation naming conflict in one table affect `filter` generation for an unrelated connection.
+`PgSimplifyInflectionPreset` + `PostGraphileConnectionFilterPreset` let a relation naming conflict in one table affect unrelated schema generation.
 
 Requirements: Node 22 and local PostgreSQL on `127.0.0.1:5432` with a `postgres` superuser role.
 
@@ -17,34 +17,27 @@ Bad schema:
 
 ```bash
 yarn
-./scripts/repro.sh bad
+PORT=5704 ./scripts/repro.sh bad
 ```
 
-Observed output:
+Expected: the conflict should be local to `offer.campaign`.
 
-```json
-{
-  "inventoryCategories": null,
-  "allInventoryCategories": null,
-  "inventoryCategoryFilterExists": false,
-  "campaignFilterExists": true
-}
-```
+Actual: the schema check fails with an internal error from `postgraphile-plugin-connection-filter` while introspecting the schema, and unrelated `catalogCategories(filter: ...)` metadata is not available.
 
 Good schema:
 
 ```bash
-./scripts/repro.sh good
+PORT=5705 ./scripts/repro.sh good
 ```
 
 Observed output:
 
 ```json
 {
-  "inventoryCategories": ["first", "last", "offset", "before", "after", "condition", "filter", "orderBy", "includeArchived"],
-  "allInventoryCategories": null,
-  "inventoryCategoryFilterExists": true,
-  "campaignFilterExists": true
+  "catalogCategories": ["first", "last", "offset", "before", "after", "condition", "filter", "orderBy", "includeArchived"],
+  "allCatalogCategories": null,
+  "catalogCategoryFilterExists": true,
+  "offerCampaignFilterExists": false
 }
 ```
 
@@ -53,19 +46,19 @@ Observed output:
 Bad:
 
 ```sql
-requirement_id_to_archive integer references workflow.requirement(id)
+review_requirement_id_to_archive integer references workflow.review_requirement(id)
 ```
 
 Good:
 
 ```sql
-archive_requirement_id integer references workflow.requirement(id)
+archive_review_requirement_id integer references workflow.review_requirement(id)
 ```
 
 ## Expected
 
-The naming conflict on `promo.campaign` should be local to the conflicting relation/filter fields. It should not remove `filter` support from the unrelated `inventoryCategories` connection.
+A relation naming conflict on `offer.campaign` should not break schema generation for unrelated types and connections.
 
 ## Actual
 
-With the bad column name, `InventoryCategoryFilter` disappears and `inventoryCategories(filter: ...)` is no longer generated, even though `inventory.category` is unrelated to the conflicting relations.
+With the bad column name, a `PgConnectionArgFilterForwardRelationsPlugin` naming conflict bubbles out as a global schema/introspection failure.

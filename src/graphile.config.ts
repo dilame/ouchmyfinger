@@ -19,10 +19,10 @@ const preset: GraphileConfig.Preset = {
   plugins: [PersistedPlugin.default, PgOmitArchivedPlugin],
   pgServices: [
     makePgService({
-      connectionString: process.env['DATABASE_URL'] ?? 'postgres://postgres:postgres@127.0.0.1:6432/appdb',
+      connectionString: process.env['DATABASE_URL'] ?? 'postgres://postgres@127.0.0.1:5432/ouchmyfinger_repro',
       superuserConnectionString:
-        process.env['SUPERUSER_DATABASE_URL'] ?? process.env['DATABASE_URL'] ?? 'postgres://postgres:postgres@127.0.0.1:6432/appdb',
-      schemas: ['promo', 'inventory', 'workflow'],
+        process.env['SUPERUSER_DATABASE_URL'] ?? process.env['DATABASE_URL'] ?? 'postgres://postgres@127.0.0.1:5432/ouchmyfinger_repro',
+      schemas: ['offer', 'catalog', 'workflow'],
     }),
   ],
   schema: {

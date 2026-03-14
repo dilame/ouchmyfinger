@@ -8,9 +8,9 @@ const response = await fetch(process.env.GRAPHQL_URL ?? 'http://127.0.0.1:5678/g
   body: JSON.stringify(query),
 });
 
-const payload = await response.json();
-if (!response.ok || payload.errors) {
-  console.error(JSON.stringify(payload, null, 2));
+const payload = await response.json().catch(() => null);
+if (!response.ok || payload?.errors) {
+  console.error(JSON.stringify({ status: response.status, payload }, null, 2));
   process.exit(1);
 }
 
@@ -20,8 +20,8 @@ const fields = Object.fromEntries(
 const types = new Set(payload.data.__schema.types.map((type) => type.name));
 
 console.log(JSON.stringify({
-  inventoryCategories: fields.inventoryCategories ?? null,
-  allInventoryCategories: fields.allInventoryCategories ?? null,
-  inventoryCategoryFilterExists: types.has('InventoryCategoryFilter'),
-  campaignFilterExists: types.has('CampaignFilter'),
+  catalogCategories: fields.catalogCategories ?? null,
+  allCatalogCategories: fields.allCatalogCategories ?? null,
+  catalogCategoryFilterExists: types.has('CatalogCategoryFilter'),
+  offerCampaignFilterExists: types.has('OfferCampaignFilter'),
 }, null, 2));
