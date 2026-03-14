@@ -20,8 +20,8 @@ const fields = Object.fromEntries(
 const types = new Set(payload.data.__schema.types.map((type) => type.name));
 
 console.log(JSON.stringify({
-  catalogCategories: fields.catalogCategories ?? null,
-  allCatalogCategories: fields.allCatalogCategories ?? null,
-  catalogCategoryFilterExists: types.has('CatalogCategoryFilter'),
-  offerCampaignFilterExists: types.has('OfferCampaignFilter'),
+  casinoCategories: fields.casinoCategories ?? null,
+  allCasinoCategories: fields.allCasinoCategories ?? null,
+  casinoCategoryFilterExists: types.has('CasinoCategoryFilter'),
+  bonusCampaignFilterExists: types.has('BonusCampaignFilter'),
 }, null, 2));

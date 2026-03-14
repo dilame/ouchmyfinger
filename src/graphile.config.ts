@@ -22,7 +22,7 @@ const preset: GraphileConfig.Preset = {
       connectionString: process.env['DATABASE_URL'] ?? 'postgres://postgres@127.0.0.1:5432/ouchmyfinger_repro',
       superuserConnectionString:
         process.env['SUPERUSER_DATABASE_URL'] ?? process.env['DATABASE_URL'] ?? 'postgres://postgres@127.0.0.1:5432/ouchmyfinger_repro',
-      schemas: ['offer', 'catalog', 'workflow'],
+      schemas: ['bonus', 'casino', 'wagering'],
     }),
   ],
   schema: {

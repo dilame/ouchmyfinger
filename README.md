@@ -17,27 +17,27 @@ Bad schema:
 
 ```bash
 yarn
-PORT=5704 ./scripts/repro.sh bad
+PORT=5708 ./scripts/repro.sh bad
 ```
 
-Expected: the conflict should be local to `offer.campaign`.
+Expected: the conflict should be local to `bonus.campaign`.
 
-Actual: the schema check fails with an internal error from `postgraphile-plugin-connection-filter` while introspecting the schema, and unrelated `catalogCategories(filter: ...)` metadata is not available.
+Actual: the schema check fails with an internal error from `postgraphile-plugin-connection-filter` while introspecting the schema.
 
 Good schema:
 
 ```bash
-PORT=5705 ./scripts/repro.sh good
+PORT=5709 ./scripts/repro.sh good
 ```
 
 Observed output:
 
 ```json
 {
-  "catalogCategories": ["first", "last", "offset", "before", "after", "condition", "filter", "orderBy", "includeArchived"],
-  "allCatalogCategories": null,
-  "catalogCategoryFilterExists": true,
-  "offerCampaignFilterExists": false
+  "casinoCategories": ["first", "last", "offset", "before", "after", "condition", "filter", "orderBy", "includeArchived"],
+  "allCasinoCategories": null,
+  "casinoCategoryFilterExists": true,
+  "bonusCampaignFilterExists": false
 }
 ```
 
@@ -46,18 +46,18 @@ Observed output:
 Bad:
 
 ```sql
-review_requirement_id_to_archive integer references workflow.review_requirement(id)
+wagering_requirement_id_to_void integer references wagering.requirement(id)
 ```
 
 Good:
 
 ```sql
-archive_review_requirement_id integer references workflow.review_requirement(id)
+void_wagering_requirement_id integer references wagering.requirement(id)
 ```
 
 ## Expected
 
-A relation naming conflict on `offer.campaign` should not break schema generation for unrelated types and connections.
+A relation naming conflict on `bonus.campaign` should not break schema generation for unrelated types and connections.
 
 ## Actual
 

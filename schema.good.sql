@@ -1,21 +1,21 @@
-create schema catalog;
-create schema offer;
-create schema workflow;
+create schema casino;
+create schema bonus;
+create schema wagering;
 
-create table catalog.category (
+create table casino.category (
   code text primary key,
   name text not null,
   is_archived timestamptz
 );
 
-create table workflow.review_requirement (
+create table wagering.requirement (
   id integer generated always as identity primary key,
   name text not null
 );
 
-create table offer.campaign (
+create table bonus.campaign (
   id integer generated always as identity primary key,
-  review_requirement_id integer references workflow.review_requirement(id),
-  archive_review_requirement_id integer references workflow.review_requirement(id),
+  wagering_requirement_id integer references wagering.requirement(id),
+  void_wagering_requirement_id integer references wagering.requirement(id),
   is_archived timestamptz
 );
