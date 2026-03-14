@@ -29,4 +29,4 @@ for _ in $(seq 1 60); do
   fi
   sleep 1
 done
-yarn check
+GRAPHQL_URL="http://127.0.0.1:${PORT}/graphql" yarn check
