@@ -1,0 +1,29 @@
+{
+  "name": "ouchmyfinger-repro",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "server": "node --experimental-strip-types src/server-express.ts",
+    "check": "node scripts/check.mjs",
+    "repro:bad": "bash scripts/repro.sh bad",
+    "repro:good": "bash scripts/repro.sh good"
+  },
+  "dependencies": {
+    "@grafserv/persisted": "1.0.0-rc.7",
+    "@graphile-contrib/pg-many-to-many": "2.0.0-rc.2",
+    "@graphile-contrib/pg-omit-archived": "4.0.0-rc.1",
+    "@graphile/pg-aggregates": "0.2.0-rc.2",
+    "@graphile/simplify-inflection": "8.0.0-rc.5",
+    "express": "4.21.2",
+    "graphile": "5.0.0-rc.6",
+    "postgraphile": "5.0.0-rc.10",
+    "postgraphile-plugin-connection-filter": "3.0.0-rc.3",
+    "ws": "8.18.3"
+  },
+  "devDependencies": {
+    "@benjie/tsconfig": "22.0.3",
+    "@types/express": "4.17.17",
+    "typescript": "5.8.3"
+  },
+  "packageManager": "yarn@4.9.2"
+}

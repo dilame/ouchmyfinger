@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: appdb
+    ports:
+      - '6432:5432'
+    volumes:
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql
+
+  postgraphile:
+    depends_on:
+      - postgres
+    image: node:22.14.0
+    working_dir: /app
+    ports:
+      - '5678:5678'
+    volumes:
+      - ./:/app
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/appdb
+      HOST: 0.0.0.0
+      PORT: 5678
+    entrypoint: >
+      sh -c "
+        corepack enable &&
+        yarn install &&
+        until pg_isready -h postgres -p 5432 -U postgres; do
+          sleep 1;
+        done;
+        exec yarn server
+      "
