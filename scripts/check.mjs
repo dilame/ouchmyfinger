@@ -1,27 +1,101 @@
-const query = {
-  query: `query { __schema { queryType { fields { name args { name } } } types { name } } }`,
-};
+const graphqlUrl = process.env.GRAPHQL_URL ?? 'http://127.0.0.1:5678/graphql';
 
-const response = await fetch(process.env.GRAPHQL_URL ?? 'http://127.0.0.1:5678/graphql', {
-  method: 'POST',
-  headers: { 'content-type': 'application/json' },
-  body: JSON.stringify(query),
-});
+async function gql(query) {
+  const response = await fetch(graphqlUrl, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ query }),
+  });
+  const payload = await response.json().catch(() => null);
+  return { status: response.status, payload };
+}
 
-const payload = await response.json().catch(() => null);
-if (!response.ok || payload?.errors) {
-  console.error(JSON.stringify({ status: response.status, payload }, null, 2));
+function summarize(name, result) {
+  const nodes = result.payload?.data?.appApiAssetMyWallet?.nodes;
+  return {
+    name,
+    status: result.status,
+    count: Array.isArray(nodes) ? nodes.length : null,
+    first: Array.isArray(nodes)
+      ? nodes.slice(0, 4).map((node) => ({
+          balance: node.balance,
+          segment: node.segment?.code,
+          currency: node.currency?.code,
+        }))
+      : null,
+    errors: result.payload?.errors?.map((error) => error.message) ?? null,
+  };
+}
+
+const introspection = await gql(`
+  query {
+    __schema {
+      queryType {
+        fields {
+          name
+          args { name }
+        }
+      }
+    }
+  }
+`);
+
+if (introspection.payload?.errors) {
+  console.error(JSON.stringify({ introspection }, null, 2));
   process.exit(1);
 }
 
-const fields = Object.fromEntries(
-  payload.data.__schema.queryType.fields.map((field) => [field.name, field.args.map((arg) => arg.name)]),
-);
-const types = new Set(payload.data.__schema.types.map((type) => type.name));
+const assetFields = introspection.payload.data.__schema.queryType.fields
+  .filter((field) => field.name.toLowerCase().includes('wallet'))
+  .map((field) => ({ name: field.name, args: field.args.map((arg) => arg.name) }));
 
-console.log(JSON.stringify({
-  casinoCategories: fields.casinoCategories ?? null,
-  allCasinoCategories: fields.allCasinoCategories ?? null,
-  casinoCategoryFilterExists: types.has('CasinoCategoryFilter'),
-  bonusCampaignFilterExists: types.has('BonusCampaignFilter'),
-}, null, 2));
+const noFilter = await gql(`
+  query {
+    appApiAssetMyWallet {
+      nodes {
+        balance
+        segment { code }
+        currency { code }
+      }
+    }
+  }
+`);
+
+const scalarFilter = await gql(`
+  query {
+    appApiAssetMyWallet(filter: { segmentId: { equalTo: 1 } }) {
+      nodes {
+        balance
+        segment { code }
+        currency { code }
+      }
+    }
+  }
+`);
+
+const relationFilter = await gql(`
+  query {
+    appApiAssetMyWallet(filter: { segment: { code: { equalTo: "main" } } }) {
+      nodes {
+        balance
+        segment { code }
+        currency { code }
+      }
+    }
+  }
+`);
+
+console.log(
+  JSON.stringify(
+    {
+      assetFields,
+      results: [
+        summarize('noFilter', noFilter),
+        summarize('scalarFilter', scalarFilter),
+        summarize('relationFilter', relationFilter),
+      ],
+    },
+    null,
+    2,
+  ),
+);

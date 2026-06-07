@@ -1,8 +1,10 @@
 # Repro
 
-`PgSimplifyInflectionPreset` + `PostGraphileConnectionFilterPreset` let a relation naming conflict in one table affect unrelated schema generation.
+`PostGraphileConnectionFilterPreset` exposes `filter` on a connection backed by
+a SQL set-returning function, but applying that filter crashes the Grafast plan.
 
-Requirements: Node 22 and local PostgreSQL on `127.0.0.1:5432` with a `postgres` superuser role.
+Requirements: Node 22 and local PostgreSQL on `127.0.0.1:5432` with a
+`postgres` superuser role.
 
 ## Versions
 
@@ -13,52 +15,104 @@ Requirements: Node 22 and local PostgreSQL on `127.0.0.1:5432` with a `postgres`
 
 ## Repro
 
-Bad schema:
-
 ```bash
 yarn
-PORT=5708 ./scripts/repro.sh bad
+PORT=5708 ./scripts/repro.sh
 ```
 
-Expected: the conflict should be local to `bonus.campaign`.
+The schema exposes a computed connection:
 
-Actual: the schema check fails with an internal error from `postgraphile-plugin-connection-filter` while introspecting the schema.
-
-Good schema:
-
-```bash
-PORT=5709 ./scripts/repro.sh good
+```sql
+create function app_api.asset__my_wallet()
+  returns setof asset.wallet
+  language sql
+  security definer
+as $$
+  select ...
+$$;
 ```
 
-Observed output:
+The important detail is that the function is not marked `STABLE`; PostgreSQL
+treats it as `VOLATILE`. The unfiltered connection still works, but adding
+`filter` crashes the Grafast plan.
 
-```json
-{
-  "casinoCategories": ["first", "last", "offset", "before", "after", "condition", "filter", "orderBy", "includeArchived"],
-  "allCasinoCategories": null,
-  "casinoCategoryFilterExists": true,
-  "bonusCampaignFilterExists": false
+This query works:
+
+```graphql
+query {
+  appApiAssetMyWallet {
+    nodes {
+      balance
+      segment { code }
+    }
+  }
 }
 ```
 
-## Difference
+These fail:
 
-Bad:
-
-```sql
-wagering_requirement_id_to_void integer references wagering.requirement(id)
+```graphql
+query {
+  appApiAssetMyWallet(filter: { segmentId: { equalTo: 1 } }) {
+    nodes { balance }
+  }
+}
 ```
 
-Good:
-
-```sql
-void_wagering_requirement_id integer references wagering.requirement(id)
+```graphql
+query {
+  appApiAssetMyWallet(
+    filter: { segment: { code: { equalTo: "main" } } }
+  ) {
+    nodes { balance }
+  }
+}
 ```
 
 ## Expected
 
-A relation naming conflict on `bonus.campaign` should not break schema generation for unrelated types and connections.
+Either:
+
+- the filter should work on a function-backed connection, or
+- unsupported `filter` args should not be exposed for that field, or
+- the request should fail with a clear user-facing validation/planning error.
 
 ## Actual
 
-With the bad column name, a `PgConnectionArgFilterForwardRelationsPlugin` naming conflict bubbles out as a global schema/introspection failure.
+The unfiltered query returns rows, but both scalar and relation filters fail at
+runtime with an internal Grafast planning error:
+
+```text
+PgSelect<asset__my_wallet(mutation)>[...] may not depend on ApplyInput[...] as it would create an invalid heirarchy (for example a cycle or an unreachable path through the graph).
+```
+
+The stack points through `postgraphile-plugin-connection-filter`:
+
+```text
+at PgSelectStep.addUnaryDependency (.../grafast/dist/step.js:415:47)
+at .../postgraphile-plugin-connection-filter/dist/PgConnectionArgFilterPlugin.js:327:46
+at processAfter (.../grafast/dist/operationPlan-input.js:204:28)
+at Object.autoApply (.../grafast/dist/operationPlan-input.js:106:17)
+```
+
+Observed `./scripts/repro.sh` summary:
+
+```json
+{
+  "results": [
+    { "name": "noFilter", "status": 200, "count": 4, "errors": null },
+    {
+      "name": "scalarFilter",
+      "status": 200,
+      "count": null,
+      "errors": ["An error occurred (logged with hash: '...', id: '...')"]
+    },
+    {
+      "name": "relationFilter",
+      "status": 200,
+      "count": null,
+      "errors": ["An error occurred (logged with hash: '...', id: '...')"]
+    }
+  ]
+}
+```

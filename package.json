@@ -5,8 +5,7 @@
   "scripts": {
     "server": "node --experimental-strip-types src/server-express.ts",
     "check": "node scripts/check.mjs",
-    "repro:bad": "bash scripts/repro.sh bad",
-    "repro:good": "bash scripts/repro.sh good"
+    "repro": "bash scripts/repro.sh"
   },
   "dependencies": {
     "@grafserv/persisted": "1.0.0-rc.7",

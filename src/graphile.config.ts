@@ -7,6 +7,20 @@ import { PgManyToManyPreset } from '@graphile-contrib/pg-many-to-many';
 import { PgOmitArchivedPlugin } from '@graphile-contrib/pg-omit-archived';
 import PersistedPlugin from '@grafserv/persisted';
 import { PgSimplifyInflectionPreset } from '@graphile/simplify-inflection';
+import { makeJSONPgSmartTagsPlugin } from 'postgraphile/utils';
+
+const assetGraphileTags = makeJSONPgSmartTagsPlugin({
+  version: 1,
+  config: {
+    procedure: {
+      'app_api.asset__my_wallet': {
+        tags: {
+          behavior: ['+queryField', '+order', '+resource:connection:backwards'],
+        },
+      },
+    },
+  },
+});
 
 const preset: GraphileConfig.Preset = {
   extends: [
@@ -16,23 +30,19 @@ const preset: GraphileConfig.Preset = {
     PgAggregatesPreset,
     PgManyToManyPreset,
   ],
-  plugins: [PersistedPlugin.default, PgOmitArchivedPlugin],
+  plugins: [PersistedPlugin.default, PgOmitArchivedPlugin, assetGraphileTags],
   pgServices: [
     makePgService({
       connectionString: process.env['DATABASE_URL'] ?? 'postgres://postgres@127.0.0.1:5432/ouchmyfinger_repro',
       superuserConnectionString:
         process.env['SUPERUSER_DATABASE_URL'] ?? process.env['DATABASE_URL'] ?? 'postgres://postgres@127.0.0.1:5432/ouchmyfinger_repro',
-      schemas: ['bonus', 'casino', 'wagering'],
+      schemas: ['app', 'asset', 'app_api'],
     }),
   ],
   schema: {
     defaultBehavior: '-mutationField -queryField',
     connectionFilterAllowNullInput: true,
     connectionFilterAllowEmptyObjectInput: true,
-    pgArchivedColumnName: 'is_archived',
-    pgArchivedColumnImpliesVisible: false,
-    pgArchivedRelations: false,
-    pgArchivedDefault: 'NO',
   },
   grafserv: {
     host: process.env['HOST'] ?? '127.0.0.1',
