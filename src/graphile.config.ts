@@ -1,38 +1,53 @@
 import 'graphile-config';
 import { makePgService } from '@dataplan/pg/adaptors/pg';
-import { PostGraphileAmberPreset } from 'postgraphile/presets/amber';
-import { PostGraphileConnectionFilterPreset } from 'postgraphile-plugin-connection-filter';
-import { PgAggregatesPreset } from '@graphile/pg-aggregates';
 import { PgManyToManyPreset } from '@graphile-contrib/pg-many-to-many';
-import { PgOmitArchivedPlugin } from '@graphile-contrib/pg-omit-archived';
-import PersistedPlugin from '@grafserv/persisted';
-import { PgSimplifyInflectionPreset } from '@graphile/simplify-inflection';
+import { makeJSONPgSmartTagsPlugin } from 'postgraphile/utils';
+import { PostGraphileAmberPreset } from 'postgraphile/presets/amber';
+
+const mode = process.env['REPRO_MODE'] ?? 'bad';
+
+const polymorphismTags = makeJSONPgSmartTagsPlugin({
+  version: 1,
+  config: {
+    class: {
+      'app.event': {
+        tags: {
+          interface: 'mode:relational type:code',
+          type: ['created references:event__created'],
+        },
+      },
+      ...(mode === 'good'
+        ? {
+            'app.session': {
+              constraint: {
+                session_current_event_id_fkey: {
+                  tags: {
+                    // Keeps session.currentEvent; suppresses only the backward
+                    // event -> session relation for many-to-many discovery.
+                    backwardBehavior: '-manyToMany',
+                  },
+                },
+              },
+            },
+          }
+        : {}),
+    },
+  },
+});
 
 const preset: GraphileConfig.Preset = {
-  extends: [
-    PostGraphileAmberPreset,
-    PgSimplifyInflectionPreset,
-    PostGraphileConnectionFilterPreset,
-    PgAggregatesPreset,
-    PgManyToManyPreset,
-  ],
-  plugins: [PersistedPlugin.default, PgOmitArchivedPlugin],
+  extends: [PostGraphileAmberPreset, PgManyToManyPreset],
+  plugins: [polymorphismTags],
   pgServices: [
     makePgService({
-      connectionString: process.env['DATABASE_URL'] ?? 'postgres://postgres@127.0.0.1:5432/ouchmyfinger_repro',
-      superuserConnectionString:
-        process.env['SUPERUSER_DATABASE_URL'] ?? process.env['DATABASE_URL'] ?? 'postgres://postgres@127.0.0.1:5432/ouchmyfinger_repro',
-      schemas: ['bonus', 'casino', 'wagering'],
+      connectionString:
+        process.env['DATABASE_URL'] ??
+        'postgres://postgres@127.0.0.1:5432/ouchmyfinger_repro',
+      schemas: ['app'],
     }),
   ],
   schema: {
-    defaultBehavior: '-mutationField -queryField',
-    connectionFilterAllowNullInput: true,
-    connectionFilterAllowEmptyObjectInput: true,
-    pgArchivedColumnName: 'is_archived',
-    pgArchivedColumnImpliesVisible: false,
-    pgArchivedRelations: false,
-    pgArchivedDefault: 'NO',
+    defaultBehavior: '-mutationField -queryField +select',
   },
   grafserv: {
     host: process.env['HOST'] ?? '127.0.0.1',
